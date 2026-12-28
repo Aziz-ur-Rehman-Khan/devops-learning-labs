@@ -1,0 +1,11 @@
+# A systemd timer instead of cron: logged in journald, catches up after downtime, no overlapping runs
+[Unit]
+Description=Back up books data every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
