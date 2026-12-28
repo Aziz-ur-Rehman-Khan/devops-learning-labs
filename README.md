@@ -45,6 +45,15 @@ Every lab README starts with **The idea in one minute** (the concept in plain wo
 | 11 | [Observability with OpenTelemetry](labs/11-observability-otel) | Metrics and traces from the Go API, Prometheus, Grafana dashboards as code |
 | 12 | [Terraform module with tests](labs/12-terraform-module-testing) | Reusable AWS module, `terraform test`, tflint, Checkov |
 
+### Track 6: Linux and servers
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 13 | [VM bootstrap with cloud-init user data](labs/13-cloud-init-user-data) | A fresh VM hardened and serving the API on first boot: users, SSH, automatic updates, fail2ban |
+| 14 | [systemd services and timers](labs/14-systemd-services) | Hardened unit files, restart policies, sandboxing, journald, timers in place of cron |
+| 15 | [Linux firewall with iptables and nftables](labs/15-linux-firewall) | Default-deny rules, connection tracking, rate limiting, persistence, automated rule tests |
+| 16 | [Nginx WAF with ModSecurity and OWASP CRS](labs/16-nginx-waf-modsecurity) | Reverse proxy, security headers, rate limits, a WAF that blocks SQL injection and XSS |
+
 ## Developer experience
 
 - **Dev container** (`.devcontainer/`): open the repo in VS Code or GitHub Codespaces and every tool is already installed.

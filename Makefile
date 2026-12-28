@@ -4,8 +4,8 @@ SHELL := /bin/bash
 LAB01 := labs/01-docker-node-api
 LAB02 := labs/02-go-multistage-api
 LAB03 := labs/03-jenkins-as-code
-LAB04 := labs/04-kubernetes-kustomize
-LAB05 := labs/05-helm-go-api
+LAB05 := labs/05-kubernetes-kustomize
+LAB06 := labs/06-helm-go-api
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -18,8 +18,8 @@ test: lab01-test lab02-test ## Run all unit tests
 validate: ## Validate Compose, Kustomize and Helm manifests
 	@[ ! -d $(LAB01) ] || docker compose -f $(LAB01)/compose.yaml --env-file $(LAB01)/.env.example config -q
 	@[ ! -d $(LAB03) ] || docker compose -f $(LAB03)/compose.yaml --env-file $(LAB03)/.env.example config -q
-	@[ ! -d $(LAB04) ] || for o in dev prod; do kubectl kustomize $(LAB04)/overlays/$$o > /dev/null; done
-	@[ ! -d $(LAB05) ] || helm lint $(LAB05)/chart
+	@[ ! -d $(LAB05) ] || for o in dev prod; do kubectl kustomize $(LAB05)/overlays/$$o > /dev/null; done
+	@[ ! -d $(LAB06) ] || helm lint $(LAB06)/chart
 
 lab01-test: ## Run lab 01 tests
 	@[ ! -d $(LAB01) ] || (cd $(LAB01) && npm ci && npm test)
