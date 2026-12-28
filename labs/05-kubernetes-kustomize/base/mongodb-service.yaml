@@ -1,0 +1,13 @@
+# Headless service: gives each StatefulSet pod a stable DNS name (mongodb-0.mongodb)
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb

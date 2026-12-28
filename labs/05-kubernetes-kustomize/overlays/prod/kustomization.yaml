@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ingress.yaml
+  - pdb.yaml
+labels:
+  - pairs:
+      environment: prod
+    includeSelectors: false
+images:
+  # Pin exact versions in prod; dev may float on the minor tag
+  - name: mongo
+    newTag: "8.0.12"
+patches:
+  - path: mongodb-resources.yaml
+  - target: { kind: StatefulSet, name: mongodb }
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 20Gi
