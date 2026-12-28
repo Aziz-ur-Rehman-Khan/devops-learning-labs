@@ -1,0 +1,21 @@
+# DELIBERATELY INSECURE: used by scan-examples.sh to show what the scanners catch.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: insecure
+spec:
+  hostNetwork: true
+  hostPID: true
+  containers:
+    - name: app
+      image: nginx
+      securityContext:
+        privileged: true
+        runAsUser: 0
+      volumeMounts:
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+  volumes:
+    - name: docker-sock
+      hostPath:
+        path: /var/run/docker.sock
