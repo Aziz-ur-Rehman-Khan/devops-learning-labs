@@ -1,0 +1,10 @@
+# Keeps the database up during voluntary disruptions such as node drains
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mongodb
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongodb
