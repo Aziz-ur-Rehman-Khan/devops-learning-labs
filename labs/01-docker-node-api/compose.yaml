@@ -1,0 +1,59 @@
+name: lab01
+
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    image: labs/node-api:dev
+    init: true                      # tini as PID 1: forwards signals, reaps zombies
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      MONGO_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
+    depends_on:
+      mongo:
+        condition: service_healthy  # wait for a healthy database, not just a started container
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    develop:
+      watch:                        # `docker compose watch`: live reload without rebuilding
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package-lock.json
+
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mongo-express:
+    image: mongo-express:1.0
+    profiles: ["debug"]             # only starts with: docker compose --profile debug up
+    ports:
+      - "127.0.0.1:8081:8081"       # bound to localhost, never exposed on the network
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
