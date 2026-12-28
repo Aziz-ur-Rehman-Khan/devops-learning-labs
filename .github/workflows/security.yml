@@ -22,7 +22,7 @@ jobs:
     name: Secret scanning (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0          # scan the whole history, not just the last commit
       - name: gitleaks
@@ -37,9 +37,9 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: semgrep scan --config p/ci --config p/golang --config p/nodejs --exclude labs/09-devsecops-pipeline/insecure-examples --sarif --output semgrep.sarif --error
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
         if: always()
         with:
           sarif_file: semgrep.sarif
@@ -54,14 +54,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [go, javascript-typescript]
+        include:
+          - language: go
+            build-mode: autobuild
+            marker: go.mod
+          - language: javascript-typescript
+            build-mode: none
+            marker: package.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Skip languages that aren't in the repo yet
+        id: detect
+        run: |
+          if find labs -name "${{ matrix.marker }}" -not -path '*/insecure-examples/*' -not -path '*/node_modules/*' | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No ${{ matrix.marker }} found; nothing to analyse for ${{ matrix.language }}." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.detect.outputs.present == 'true'
+        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
-      - uses: github/codeql-action/analyze@v3
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql/codeql-config.yml
+      - if: steps.detect.outputs.present == 'true'
+        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
 
   dependencies:
     name: Dependency review
@@ -71,8 +88,8 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         with:
           fail-on-severity: high
           deny-licenses: AGPL-3.0, GPL-3.0
@@ -85,8 +102,8 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
@@ -94,7 +111,7 @@ jobs:
           severity: HIGH,CRITICAL
           format: sarif
           output: trivy.sarif
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
         if: always()
         with:
           sarif_file: trivy.sarif
@@ -107,8 +124,8 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: bridgecrewio/checkov-action@v12
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: bridgecrewio/checkov-action@857a12c1249b58cd0e287a3cb706bb742215a09b # v12
         with:
           directory: .
           skip_path: labs/09-devsecops-pipeline/insecure-examples
@@ -116,7 +133,7 @@ jobs:
           output_format: cli,sarif
           output_file_path: console,checkov.sarif
           soft_fail: true       # report first; flip to false once the baseline is clean
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
         if: always()
         with:
           sarif_file: checkov.sarif
@@ -129,14 +146,21 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start the Go API from lab 02
+        id: api
         run: |
+          if [ ! -f labs/02-go-multistage-api/Dockerfile ]; then
+            echo "Lab 02 isn't on this branch yet; skipping the dynamic scan." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "running=true" >> "$GITHUB_OUTPUT"
           docker build -t go-api:scan labs/02-go-multistage-api
           docker run -d --name api -p 8080:8080 go-api:scan
           for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 1; done
           curl -fs -X POST localhost:8080/books -d '{"title":"seed","author":"seed"}'
-      - uses: zaproxy/action-baseline@v0.14.0
+      - if: steps.api.outputs.running == 'true'
+        uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
         with:
           target: http://localhost:8080/books
           rules_file_name: labs/09-devsecops-pipeline/zap-rules.tsv
