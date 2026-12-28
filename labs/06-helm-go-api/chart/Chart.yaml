@@ -1,0 +1,8 @@
+apiVersion: v2
+name: go-api
+description: Helm chart for the books API from lab 02
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: Aziz ur Rehman Khan

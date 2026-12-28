@@ -1,0 +1,8 @@
+{{ include "go-api.fullname" . }} is deployed.
+
+Try it:
+  kubectl port-forward svc/{{ include "go-api.fullname" . }} 8080:{{ .Values.service.port }}
+  curl localhost:8080/books
+
+Run the built-in test:
+  helm test {{ .Release.Name }}

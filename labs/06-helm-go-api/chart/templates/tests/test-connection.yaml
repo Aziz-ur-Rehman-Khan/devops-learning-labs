@@ -1,0 +1,25 @@
+# `helm test <release>` runs this pod and passes if the API answers its health check
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "go-api.fullname" . }}-test
+  labels:
+    {{- include "go-api.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: curl
+      image: curlimages/curl:8.15.0
+      args: ["-fsS", "http://{{ include "go-api.fullname" . }}:{{ .Values.service.port }}/healthz"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]

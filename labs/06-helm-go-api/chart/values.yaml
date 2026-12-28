@@ -1,0 +1,48 @@
+# Default values for go-api. Every key here is documented in values.schema.json.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/aziz-ur-rehman-khan/02-go-multistage-api
+  tag: ""            # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  automountToken: false   # the API never talks to the Kubernetes API
+
+podAnnotations: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: nginx
+  host: books.example.com
+  tls: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+env:
+  LOG_LEVEL: info
+
+nodeSelector: {}
+tolerations: []
