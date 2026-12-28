@@ -1,0 +1,160 @@
+#cloud-config
+# User data for Ubuntu 24.04: turns a fresh VM into a hardened host serving the books API
+# behind the ModSecurity WAF, in one boot. Used by the Terraform example in lab 12.
+#
+#   Lab 14 -> the API and WAF run as systemd-managed Podman containers (Quadlet)
+#   Lab 15 -> nftables default-deny firewall
+#   Lab 16 -> ModSecurity + OWASP CRS in front of the API
+
+timezone: UTC
+hostname: books-api
+manage_etc_hosts: true
+
+package_update: true
+package_upgrade: true
+packages:
+  - podman
+  - nftables
+  - fail2ban
+  - unattended-upgrades
+  - auditd
+  - curl
+
+users:
+  - name: deploy
+    gecos: Deployment user
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true                      # key-only, no password at all
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIReplaceWithYourOwnPublicKey deploy@laptop
+
+ssh_pwauth: false
+disable_root: true
+
+write_files:
+  # --- SSH hardening (drop-in, so package updates never overwrite it) ---
+  - path: /etc/ssh/sshd_config.d/10-hardening.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AllowUsers deploy
+      MaxAuthTries 3
+      LoginGraceTime 20
+      X11Forwarding no
+      AllowTcpForwarding no
+
+  # --- fail2ban: ban IPs after repeated SSH failures ---
+  - path: /etc/fail2ban/jail.d/sshd.local
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled  = true
+      backend  = systemd
+      maxretry = 5
+      findtime = 10m
+      bantime  = 1h
+
+  # --- Automatic security updates, with a reboot window at 03:30 if a kernel update needs it ---
+  - path: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    permissions: "0644"
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "03:30";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+
+  # --- Kernel network hardening ---
+  - path: /etc/sysctl.d/90-hardening.conf
+    permissions: "0644"
+    content: |
+      net.ipv4.conf.all.rp_filter = 1
+      net.ipv4.conf.all.accept_redirects = 0
+      net.ipv6.conf.all.accept_redirects = 0
+      net.ipv4.conf.all.send_redirects = 0
+      net.ipv4.tcp_syncookies = 1
+      kernel.kptr_restrict = 2
+      kernel.dmesg_restrict = 1
+
+  # --- Firewall (lab 15): SSH from the VPC only, web ports open, everything else dropped ---
+  - path: /etc/nftables.conf
+    permissions: "0644"
+    content: |
+      #!/usr/sbin/nft -f
+      flush ruleset
+      table inet filter {
+        chain input {
+          type filter hook input priority filter; policy drop;
+          iif "lo" accept
+          ct state established,related accept
+          ct state invalid drop
+          ip protocol icmp icmp type echo-request limit rate 5/second accept
+          tcp dport 22 ip saddr 10.0.0.0/8 ct state new limit rate 4/minute accept
+          tcp dport { 80, 443 } accept
+        }
+        chain forward { type filter hook forward priority filter; policy drop; }
+        chain output  { type filter hook output priority filter; policy accept; }
+      }
+
+  # --- Lab 14: the API as a systemd-managed container, reachable only on localhost ---
+  - path: /etc/containers/systemd/books.network
+    permissions: "0644"
+    content: |
+      [Network]
+      NetworkName=books
+
+  - path: /etc/containers/systemd/books-api.container
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Books API
+      [Container]
+      Image=ghcr.io/aziz-ur-rehman-khan/02-go-multistage-api:0.1.0
+      ContainerName=books-api
+      Network=books.network
+      ReadOnly=true
+      NoNewPrivileges=true
+      DropCapability=ALL
+      HealthCmd=/api -healthcheck
+      HealthInterval=30s
+      HealthOnFailure=kill
+      AutoUpdate=registry
+      [Service]
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+
+  # --- Lab 16: the WAF is the only thing listening on port 80 ---
+  - path: /etc/containers/systemd/books-waf.container
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=ModSecurity WAF for the books API
+      Requires=books-api.service
+      After=books-api.service
+      [Container]
+      Image=docker.io/owasp/modsecurity-crs:nginx-alpine
+      ContainerName=books-waf
+      Network=books.network
+      PublishPort=80:8080
+      Environment=BACKEND=http://books-api:8080
+      Environment=BLOCKING_PARANOIA=2
+      NoNewPrivileges=true
+      AutoUpdate=registry
+      [Service]
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - [sysctl, --system]
+  - [systemctl, enable, --now, nftables]
+  - [systemctl, restart, ssh]
+  - [systemctl, enable, --now, fail2ban, auditd]
+  - [systemctl, daemon-reload]
+  - [systemctl, start, books-api.service, books-waf.service]
+  - [systemctl, enable, --now, podman-auto-update.timer]
+
+final_message: "books-api ready after $UPTIME seconds"
