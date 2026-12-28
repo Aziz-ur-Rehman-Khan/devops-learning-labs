@@ -13,3 +13,9 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
