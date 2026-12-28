@@ -3,16 +3,20 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }   # don't propose a release until it's a week old
     commit-message: { prefix: ci }
   - package-ecosystem: docker
     directories: ["/labs/*"]
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }   # don't propose a release until it's a week old
     commit-message: { prefix: chore }
   - package-ecosystem: npm
     directory: /labs/01-docker-node-api
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }   # don't propose a release until it's a week old
     commit-message: { prefix: chore }
   - package-ecosystem: gomod
     directory: /labs/02-go-multistage-api
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }   # don't propose a release until it's a week old
     commit-message: { prefix: chore }
