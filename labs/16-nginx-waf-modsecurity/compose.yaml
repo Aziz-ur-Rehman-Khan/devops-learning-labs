@@ -1,0 +1,30 @@
+name: lab16
+
+services:
+  # Nginx + ModSecurity v3 + OWASP Core Rule Set, as a reverse proxy in front of the API
+  waf:
+    image: owasp/modsecurity-crs:nginx-alpine
+    ports:
+      - "8080:8080"
+    environment:
+      BACKEND: http://api:8080
+      BLOCKING_PARANOIA: 2          # 1 = few false positives, 4 = very strict
+      ANOMALY_INBOUND: 5            # block once a request's anomaly score reaches 5
+      ANOMALY_OUTBOUND: 4
+      ALLOWED_METHODS: GET HEAD POST PUT DELETE OPTIONS
+      MAX_FILE_SIZE: "1048576"
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG: /dev/stdout
+      SERVER_TOKENS: "off"
+    volumes:
+      - ./rules/before-crs.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+    depends_on:
+      - api
+
+  # The API is not published to the host: the only way in is through the WAF
+  api:
+    build: ../02-go-multistage-api
+    image: labs/go-api:dev
+    expose:
+      - "8080"
