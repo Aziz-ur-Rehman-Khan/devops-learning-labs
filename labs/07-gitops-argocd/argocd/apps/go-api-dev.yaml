@@ -1,0 +1,33 @@
+# Deploys the lab 06 Helm chart to "dev". Argo CD renders the chart from Git on every change.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: go-api-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Aziz-ur-Rehman-Khan/devops-learning-labs.git
+    targetRevision: main
+    path: labs/06-helm-go-api/chart
+    helm:
+      valuesObject:
+        replicaCount: 1
+        autoscaling:
+          enabled: false
+        image:
+          tag: "0.1.0"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: books-dev
+  syncPolicy:
+    automated:
+      prune: true      # resources deleted from Git are deleted from the cluster
+      selfHeal: true   # manual kubectl edits are reverted to what Git says
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
