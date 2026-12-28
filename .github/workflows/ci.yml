@@ -147,6 +147,7 @@ jobs:
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
       - name: Render and validate every overlay
         run: |
+          cp labs/05-kubernetes-kustomize/base/credentials.env.example labs/05-kubernetes-kustomize/base/credentials.env
           for overlay in labs/05-kubernetes-kustomize/overlays/*/; do
             echo "::group::$overlay"
             kustomize build "$overlay" | kubeconform -strict -summary -kubernetes-version 1.33.0
