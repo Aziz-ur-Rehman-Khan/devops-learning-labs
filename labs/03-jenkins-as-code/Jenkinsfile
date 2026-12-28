@@ -1,0 +1,70 @@
+// Declarative pipeline for the Go API in lab 02.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 20, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  environment {
+    APP_DIR = 'labs/02-go-multistage-api'
+    IMAGE   = "labs/go-api:${env.GIT_COMMIT?.take(7) ?: 'local'}"
+  }
+
+  stages {
+    stage('Test') {
+      agent {
+        docker { image 'golang:1.24-alpine'; reuseNode true }
+      }
+      steps {
+        dir(env.APP_DIR) {
+          sh 'go vet ./... && CGO_ENABLED=0 go test ./...'
+        }
+      }
+    }
+
+    stage('Lint Dockerfile') {
+      steps {
+        sh "docker run --rm -i hadolint/hadolint < ${env.APP_DIR}/Dockerfile"
+      }
+    }
+
+    stage('Build image') {
+      steps {
+        sh "docker build -t ${env.IMAGE} --build-arg VERSION=${env.BUILD_NUMBER} ${env.APP_DIR}"
+      }
+    }
+
+    stage('Smoke test') {
+      steps {
+        sh """
+          docker run -d --name smoke-${env.BUILD_NUMBER} ${env.IMAGE}
+          for i in \$(seq 1 15); do
+            status=\$(docker inspect --format '{{.State.Health.Status}}' smoke-${env.BUILD_NUMBER})
+            [ "\$status" = healthy ] && exit 0
+            sleep 2
+          done
+          exit 1
+        """
+      }
+    }
+
+    stage('Approve release') {
+      when { branch 'main' }
+      steps {
+        input message: 'Tag this image as a release?', ok: 'Release'
+        sh "docker tag ${env.IMAGE} labs/go-api:release-${env.BUILD_NUMBER}"
+      }
+    }
+  }
+
+  post {
+    always {
+      sh "docker rm -f smoke-${env.BUILD_NUMBER} || true"
+      cleanWs()
+    }
+  }
+}
