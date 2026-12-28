@@ -1,0 +1,20 @@
+# On every merge to main, release-please keeps one "release PR" up to date with the next
+# version number and changelog. Merging that PR creates the tag and GitHub release.
+name: Release please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
