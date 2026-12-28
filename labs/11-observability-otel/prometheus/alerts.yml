@@ -1,0 +1,24 @@
+groups:
+  - name: shop-slo
+    rules:
+      # SLO: 99% of checkouts succeed. Alert when more than 2% fail over 5 minutes.
+      - alert: CheckoutErrorRateHigh
+        expr: |
+          sum(rate(shop_orders_total{failed="true"}[5m]))
+            / sum(rate(shop_orders_total[5m])) > 0.02
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Checkout error rate above 2%"
+          description: "{{ $value | humanizePercentage }} of checkouts are failing."
+      # Latency: p95 above 250 ms
+      - alert: CheckoutSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route="/checkout"}[5m]))) > 0.25
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "p95 checkout latency above 250 ms"
