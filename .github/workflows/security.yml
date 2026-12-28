@@ -38,7 +38,7 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: semgrep scan --config p/ci --config p/golang --config p/nodejs --exclude labs/09-devsecops-pipeline/insecure-examples --sarif --output semgrep.sarif --error
+      - run: semgrep scan --config p/ci --config p/golang --config p/nodejs --exclude labs/09-devsecops-pipeline/insecure-examples --text --sarif-output=semgrep.sarif --error
       - uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
         if: always()
         with:
