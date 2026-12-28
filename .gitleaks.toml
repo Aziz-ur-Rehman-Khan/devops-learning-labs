@@ -1,0 +1,7 @@
+# Use gitleaks' default rules, but ignore the deliberately insecure teaching examples.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Deliberately insecure examples used to demonstrate scanners"
+paths = ['''labs/09-devsecops-pipeline/insecure-examples/''']

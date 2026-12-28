@@ -1,0 +1,5 @@
+name: devops-learning-labs CodeQL config
+paths-ignore:
+  # Deliberately vulnerable teaching examples, scanned on purpose by labs/09/scan-examples.sh
+  - labs/09-devsecops-pipeline/insecure-examples
+  - "**/node_modules"
