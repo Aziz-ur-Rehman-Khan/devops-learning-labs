@@ -1,0 +1,58 @@
+# Runs the lab 02 Go binary as a hardened systemd service.
+# Install: sudo cp books-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now books-api
+[Unit]
+Description=Books API (devops-learning-labs lab 02)
+Documentation=https://github.com/Aziz-ur-Rehman-Khan/devops-learning-labs
+After=network-online.target
+Wants=network-online.target
+# Give up restarting after 5 crashes in 2 minutes instead of looping forever
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/books-api
+Environment=PORT=8080
+EnvironmentFile=-/etc/books-api/env
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+
+# --- Run as a throwaway user created by systemd for this service only ---
+DynamicUser=yes
+
+# --- Sandboxing: the process sees a minimal, read-only system ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+
+# --- Resource limits (cgroups) ---
+MemoryMax=128M
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

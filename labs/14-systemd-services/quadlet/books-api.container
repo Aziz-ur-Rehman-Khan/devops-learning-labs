@@ -1,0 +1,27 @@
+# Podman Quadlet: describe a container like a unit file; systemd generates the service.
+# Install: sudo cp books-api.container /etc/containers/systemd/ && sudo systemctl daemon-reload && sudo systemctl start books-api
+[Unit]
+Description=Books API container (Podman Quadlet)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/aziz-ur-rehman-khan/02-go-multistage-api:0.1.0
+ContainerName=books-api
+PublishPort=127.0.0.1:8080:8080
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+User=65532
+HealthCmd=/api -healthcheck
+HealthInterval=30s
+HealthOnFailure=kill
+# Pull a newer image for the same tag when `podman auto-update` runs
+AutoUpdate=registry
+
+[Service]
+Restart=always
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
