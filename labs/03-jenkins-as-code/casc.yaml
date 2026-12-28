@@ -1,0 +1,42 @@
+# Jenkins Configuration as Code: the controller's settings live in Git, not in the UI.
+jenkins:
+  systemMessage: "Configured by JCasC from devops-learning-labs. Changes made in the UI will be lost on restart."
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    globalMatrix:
+      entries:
+        - user:
+            name: "${JENKINS_ADMIN_ID}"
+            permissions: ["Overall/Administer"]
+        - group:
+            name: "authenticated"
+            permissions: ["Overall/Read", "Job/Read"]
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: false
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+jobs:
+  - script: >
+      pipelineJob('go-api') {
+        description('Builds and tests lab 02 using the Jenkinsfile in this lab')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Aziz-ur-Rehman-Khan/devops-learning-labs.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('labs/03-jenkins-as-code/Jenkinsfile')
+          }
+        }
+      }

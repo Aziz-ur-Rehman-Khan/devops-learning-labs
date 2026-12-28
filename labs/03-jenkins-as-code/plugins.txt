@@ -1,0 +1,13 @@
+# Pinned plugin list: the same controller every time, upgrades go through a pull request
+configuration-as-code
+workflow-aggregator
+git
+github-branch-source
+pipeline-stage-view
+docker-workflow
+blueocean
+credentials-binding
+timestamper
+ws-cleanup
+matrix-auth
+job-dsl
