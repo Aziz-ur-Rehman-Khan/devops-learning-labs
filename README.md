@@ -6,19 +6,44 @@ Each lab is self-contained, has its own README with the problem it solves, how t
 
 ## Labs
 
-| # | Lab | Tools | What it shows |
-|---|-----|-------|---------------|
-| 01 | [Docker fundamentals with a Node.js API](labs/01-docker-node-api) | Docker, Compose, MongoDB | Layer caching, `.dockerignore`, non-root user, health checks, Compose dependencies and profiles |
-| 02 | [Multi-stage Go API](labs/02-go-multistage-api) | Go, Docker | Static binary on a distroless image (~10 MB), unit tests, graceful shutdown |
-| 03 | [Jenkins as code](labs/03-jenkins-as-code) | Jenkins, JCasC, Docker | Reproducible Jenkins controller: pinned plugins, configuration as code, declarative pipeline |
-| 04 | [Kubernetes with Kustomize](labs/04-kubernetes-kustomize) | Kubernetes, Kustomize | MongoDB StatefulSet + Mongo Express, generated secrets, probes, limits, dev/prod overlays |
-| 05 | [Helm chart for the Go API](labs/05-helm-go-api) | Helm | Templated chart with values schema, HPA, PDB, security context and `helm test` |
-| 06 | [Supply-chain security](labs/06-supply-chain-security) | BuildKit, Syft, Trivy, Cosign | SBOMs, vulnerability gates, keyless image signing and build provenance |
-| 07 | [Observability with OpenTelemetry](labs/07-observability-otel) | OpenTelemetry, Prometheus, Grafana | Metrics and traces from the Go API, dashboards as code |
-| 08 | [GitOps with Argo CD](labs/08-gitops-argocd) | Argo CD, kind, Helm | Git as the source of truth: a commit to `main` changes the cluster |
-| 09 | [Terraform module with tests](labs/09-terraform-module-testing) | Terraform / OpenTofu, tflint, Checkov | A reusable AWS module with `terraform test`, linting and policy-as-code scans |
+Every lab README starts with **The idea in one minute** (the concept in plain words, why teams use it, what goes wrong without it) and ends with **Things I learned**.
 
-Every lab README starts with **The idea in one minute**: the concept in plain words, why teams use it, and what goes wrong without it.
+### Track 1: Foundations
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 01 | [Docker fundamentals with a Node.js API](labs/01-docker-node-api) | Layer caching, `.dockerignore`, non-root user, health checks, Compose dependencies, profiles and watch |
+| 02 | [Multi-stage Go API](labs/02-go-multistage-api) | Static binary on distroless (~15 MB), multi-arch builds, tests, graceful shutdown |
+| 03 | [Jenkins as code](labs/03-jenkins-as-code) | Reproducible Jenkins: pinned plugins, Configuration as Code, declarative pipeline |
+
+### Track 2: Continuous integration
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 04 | [GitHub Actions CI](labs/04-github-actions-ci) | Stages and fast feedback, path filters, matrix builds, dependency and layer caching, reusable workflows, required checks |
+
+### Track 3: Continuous delivery
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 05 | [Kubernetes with Kustomize](labs/05-kubernetes-kustomize) | StatefulSet, probes, limits, security context, generated secrets, dev/prod overlays |
+| 06 | [Helm chart for the Go API](labs/06-helm-go-api) | Templated chart with values schema, HPA, PDB and `helm test` |
+| 07 | [GitOps and canary releases](labs/07-gitops-argocd) | Argo CD syncing from Git, Argo Rollouts canary with automatic rollback |
+| 08 | [Release automation](labs/08-release-automation) | Semantic versions from commits, changelog, image publishing, environments with approval |
+
+### Track 4: DevSecOps
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 09 | [Shift-left security pipeline](labs/09-devsecops-pipeline) | Secret scanning, SAST, dependency and image scanning, IaC scanning, DAST with OWASP ZAP |
+| 10 | [Software supply chain](labs/10-supply-chain-security) | SBOMs, keyless signing with Cosign, build provenance, Kyverno blocking unsigned images |
+
+### Track 5: Platform
+
+| # | Lab | What it shows |
+|---|-----|---------------|
+| 11 | [Observability with OpenTelemetry](labs/11-observability-otel) | Metrics and traces from the Go API, Prometheus, Grafana dashboards as code |
+| 12 | [Terraform module with tests](labs/12-terraform-module-testing) | Reusable AWS module, `terraform test`, tflint, Checkov |
 
 ## Developer experience
 
