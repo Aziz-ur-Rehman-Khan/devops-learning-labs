@@ -11,7 +11,7 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 lint: ## Lint every Dockerfile with hadolint
-	@find labs -name Dockerfile -print0 | xargs -0 -r -n1 sh -c 'echo "hadolint $$0"; docker run --rm -i hadolint/hadolint < "$$0"'
+	@find labs -name Dockerfile -not -path '*/insecure-examples/*' -print0 | xargs -0 -r -n1 sh -c 'echo "hadolint $$0"; docker run --rm -i hadolint/hadolint < "$$0"'
 
 test: lab01-test lab02-test ## Run all unit tests
 
