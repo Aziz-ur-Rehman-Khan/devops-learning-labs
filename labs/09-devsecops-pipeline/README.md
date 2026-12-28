@@ -41,9 +41,12 @@ hadolint flags 6 issues in the Dockerfile and Checkov fails 23 checks across the
 | Checkov starts with `soft_fail` | Introduce a scanner as reporting-only, fix the baseline, then make it blocking; teams ignore tools that fail every build on day one |
 | ZAP runs against the real container | Some issues (headers, error pages) only exist at runtime |
 | Narrow `permissions` per job | Only jobs that upload results get `security-events: write` |
+| Actions pinned to commit SHAs | A tag can be moved to malicious code by whoever controls the action; a SHA can't |
+| Dependency review needs the dependency graph | Turn it on in Settings → Code security, or the check can't run |
 
 ## Things I learned
 
+- The pipeline's first run failed on this repo itself: Semgrep flagged every action pinned to a movable tag (`@v4`) and a Dependabot config with no cooldown. Every action is now pinned to a full commit SHA with the version in a comment, and Dependabot waits 7 days before proposing a new release.
 - Scanners produce noise. A rules file (`zap-rules.tsv`) and allowlists (`.gitleaks.toml`) with a reason for each entry keep the signal useful.
 - Secrets in Git history need rotating, not just deleting; scanning the full history finds the ones already exposed.
 - The most effective fix for image vulnerabilities was lab 02's distroless base: fewer packages means fewer CVEs to triage.
