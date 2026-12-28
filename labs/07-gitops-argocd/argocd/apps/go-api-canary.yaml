@@ -1,0 +1,23 @@
+# Deploys the canary Rollout in rollouts/ to "prod".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: go-api-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Aziz-ur-Rehman-Khan/devops-learning-labs.git
+    targetRevision: main
+    path: labs/07-gitops-argocd/rollouts
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: books-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

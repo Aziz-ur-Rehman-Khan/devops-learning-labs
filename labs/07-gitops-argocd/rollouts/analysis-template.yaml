@@ -1,0 +1,25 @@
+# Probes the canary five times; two failures abort the rollout.
+# In a real cluster this would query Prometheus for error rate and latency instead.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: http-health
+spec:
+  args:
+    - name: service
+  metrics:
+    - name: canary-health
+      count: 5
+      interval: 15s
+      failureLimit: 1
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: probe
+                    image: curlimages/curl:8.15.0
+                    args: ["-fsS", "--max-time", "3", "http://{{args.service}}/books"]
