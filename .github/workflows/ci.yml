@@ -43,7 +43,7 @@ jobs:
       - name: Build image matrix from every lab that has a Dockerfile
         id: images
         run: |
-          matrix=$(find labs -maxdepth 2 -name Dockerfile -printf '%h\n' | sort | jq -R -s -c 'split("\n") | map(select(length>0)) | map({dir: ., name: (split("/")[1])})')
+          matrix=$(find labs -maxdepth 3 -name Dockerfile -not -path '*/insecure-examples/*' -printf '%h\n' | sort | jq -R -s -c 'split("\n") | map(select(length>0)) | map({dir: ., name: (split("/")[1])})')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   pr-title:
@@ -183,6 +183,9 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate
+      - run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: tflint --recursive
       - name: terraform test (plan-only, mocked provider; no cloud credentials needed)
         run: terraform test
