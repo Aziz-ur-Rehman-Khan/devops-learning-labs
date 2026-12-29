@@ -1,0 +1,58 @@
+# A published release builds versioned images, deploys to staging automatically,
+# then waits for a human approval before production.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish-go-api:
+    uses: ./.github/workflows/reusable-docker-build.yml
+    with:
+      context: labs/02-go-multistage-api
+      image-name: 02-go-multistage-api
+      push: true
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+
+  deploy-staging:
+    needs: publish-go-api
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://books-staging.example.com
+    steps:
+      - name: Deploy ${{ github.event.release.tag_name }} to staging
+        run: echo "Argo CD picks up the new tag for staging (see lab 07)"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    # The "production" environment has required reviewers in the repo settings,
+    # so this job pauses until someone approves it in the Actions UI.
+    environment:
+      name: production
+      url: https://books.example.com
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Point the production Rollout at the new version
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          sed -i -E "s#(02-go-multistage-api:).*#\1${VERSION#v}#" labs/07-gitops-argocd/rollouts/rollout.yaml
+      - name: Open a GitOps pull request (merging it starts the canary)
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+        with:
+          branch: release/prod-${{ github.event.release.tag_name }}
+          title: "chore(prod): deploy go-api ${{ github.event.release.tag_name }}"
+          commit-message: "chore(prod): deploy go-api ${{ github.event.release.tag_name }}"
+          body: Approved in the production environment. Merging starts the Argo Rollouts canary.
